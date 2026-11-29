@@ -50,8 +50,16 @@ COPY assets assets
 # assets/node_modules (bpmn-js, dmn-js, mermaid, the a2ui lit elements —
 # NODE_PATH in config/config.exs). esbuild and tailwind themselves are fetched
 # as binaries by their mix tasks, so no fuller Node toolchain is required.
+# Debian bookworm's npm 9.2 cannot parse the assets lockfile once the a2ui
+# deps became pinned file: tarballs under an overrides block (it fails `npm ci`
+# with its misleading "no package-lock.json" error). The upgrade below puts
+# npm 10 in /usr/local/bin, but this RUN's shell caches its first `npm` lookup
+# (/usr/bin/npm = 9.2), so `hash -r` is required before `npm ci` actually runs
+# the new binary.
 RUN if [ -f assets/package.json ]; then \
       apt-get update -y && apt-get install -y nodejs npm \
+      && npm install -g npm@10.9.2 \
+      && hash -r \
       && npm --prefix assets ci \
       && apt-get clean && rm -rf /var/lib/apt/lists/*; \
     fi

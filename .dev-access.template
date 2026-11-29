@@ -26,3 +26,10 @@
 
 PASSWORD=change-me
 HASHED_PASSWORD=0000000000000000000000000000000000000000000000000000000000000000
+
+# The Fly demo gate (https://clinic-demo-lg.fly.dev, app clinic-demo-lg): the
+# shared password handed out with the URL. Mirrors the Fly secret
+# DEMO_GATE_PASSWORD (docs/FLY.md §3, §8). Rotate with
+#   fly secrets set -a clinic-demo-lg DEMO_GATE_PASSWORD="$(openssl rand -base64 12)"
+# Real value lives only in .dev-access — never here, never in git.
+DEMO_GATE_PASSWORD=change-me
