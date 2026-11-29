@@ -1,9 +1,10 @@
 # Clinic demo — the roster loop
 
-> **Status:** written ahead of the first live run — the walkthrough below has
-> not yet been executed against the deployed app (it opens with the gate
-> password, which is being re-set; see `PRG/RESUME.md`). Everything else here
-> reflects the deployed release.
+> **Status:** the gate opens — the burned placeholder was replaced on
+> 2026-11-29 with a rotated password (the value lives only in the gitignored
+> `.dev-access`), and `/roster` renders behind it on the deployed release
+> (v19, `4931fee`). The walkthrough below has only been spot-checked as far
+> as the rendered roster; everything else here reflects the deployed release.
 
 Presenter-oriented: everything here is browser-only against the deployed app.
 All data is synthetic (the seed walks a fictional clinic day; the planning

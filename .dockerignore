@@ -13,6 +13,9 @@
 .vscode
 .mcp.json
 opencode.json
+# The real .dev-access carries the live gate password; never upload it to the
+# remote builder.
+.dev-access
 .dev-access.template
 
 # Build artifacts — fetched and compiled fresh inside the builder

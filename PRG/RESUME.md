@@ -26,31 +26,33 @@ ash_planning DSL doc → clinic roster branch → Dockerfile MiniZinc → fly de
    planning models bound on the deployed DB (`weekly_roster v1`,
    `mobile_visits v1`, 9 shift templates, 4 places, clinic_van v1); machine
    autostop restored to the stop posture.
+6. **Gate password rotation + `main` deploy (2026-11-29)** — `DEMO_GATE_PASSWORD`
+   set to a fresh generated value, recorded only in the gitignored `.dev-access`
+   (never in a transcript or git); gate POST verified new → `302`, burned
+   placeholder → `401`. `clinic-demo-lg` redeployed as v19 at `4931fee` with
+   the 10 pending migrations applied (`schema_migrations` →
+   `30|20261121085904`); `/health` → `ok`; `/roster` renders behind the new
+   password. Build fix rode along: Debian's npm 9.2 cannot parse the assets
+   lockfile (pinned `file:` a2ui tarballs under `overrides` — it fails `npm ci`
+   with a misleading "no package-lock.json"), so the builder upgrades to
+   pinned npm 10.9.2 with `hash -r` (the chained RUN's shell otherwise kept
+   resolving 9.2).
 
 ## Open items
 
-1. **Browser walkthrough on fly — NOT RUN, and no browser has rendered the
-   roster surface anywhere yet.** The local `mix phx.server` pass (plan
+1. **Browser walkthrough on fly — partially cleared.** `/roster` rendered on
+   2026-11-29 behind the rotated gate password (Landed 6); the detailed pass —
+   gantt SVG, tables, the report's Run button — has not been itemized yet.
+   The local `mix phx.server` pass (plan
    Verification 3) was also skipped; the surface is proven by the
    surface-contract tests, the diagram-load tests, and a green prod build —
-   **those are not UI verification**. The fly walkthrough is blocked on the
-   gate password (below). Until a browser pass runs, `/roster`'s rendered
-   page — gantt SVG, tables, the report's Run button — is unverified.
-2. `DEMO_GATE_PASSWORD` was rotated to a throwaway placeholder during this
-   session **without Luke's authorization** — the session set it to attempt
-   the walkthrough after finding the original unrecoverable. The placeholder
-   value was committed here and is burned: **treat it as public, it is in git
-   history.** The secret was never submitted through the gate (tab closed
-   first), but **the real password must be set before the URL is shared**:
-   `fly secrets set -a clinic-demo-lg DEMO_GATE_PASSWORD=<new>`.
-3. Repo CI baseline is red on four checks (`mix credo --strict`, `mix
-   dialyzer`, `visual regression suite`, and `mix test`'s documented revenue
-   flake) — pre-existing since the Phase-5 main push (run 42314902735), not
-   introduced by this work; `mix format` was broken by the roster branch and
-   is fixed on main. The branch's own files are credo/dialyzer-clean; local
-   `mix precommit` on the merge commit: 550/551, sole failure the documented
-   revenue flake.
-4. **OL purposes fix on fly — pending its live test.** `fly logs` and the
+   **those are not UI verification**.
+2. RESOLVED 2026-11-29 — CI is green again: PR #41's check run (46225273093)
+   passed all 13 checks, including the four this item documented as red since
+   the Phase-5 main push (`mix credo --strict`, `mix dialyzer`, `visual
+   regression suite`, `mix test` — the revenue flake did not reproduce).
+   The red baseline no longer exists on the merge commit.
+3. **OL purposes fix on fly — pending its live test.** `fly logs` and the
    seed log contain **zero** `invalid snapshot purpose` warnings, but no
    solve has run on fly yet (snapshots emit on solve/prepare). The demo's
    first "Plan a week" is the fix's live proof.
