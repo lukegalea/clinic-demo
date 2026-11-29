@@ -47,13 +47,11 @@ ash_planning DSL doc → clinic roster branch → Dockerfile MiniZinc → fly de
    Verification 3) was also skipped; the surface is proven by the
    surface-contract tests, the diagram-load tests, and a green prod build —
    **those are not UI verification**.
-2. Repo CI baseline is red on four checks (`mix credo --strict`, `mix
-   dialyzer`, `visual regression suite`, and `mix test`'s documented revenue
-   flake) — pre-existing since the Phase-5 main push (run 42314902735), not
-   introduced by this work; `mix format` was broken by the roster branch and
-   is fixed on main. The branch's own files are credo/dialyzer-clean; local
-   `mix precommit` on the merge commit: 550/551, sole failure the documented
-   revenue flake.
+2. RESOLVED 2026-11-29 — CI is green again: PR #41's check run (46225273093)
+   passed all 13 checks, including the four this item documented as red since
+   the Phase-5 main push (`mix credo --strict`, `mix dialyzer`, `visual
+   regression suite`, `mix test` — the revenue flake did not reproduce).
+   The red baseline no longer exists on the merge commit.
 3. **OL purposes fix on fly — pending its live test.** `fly logs` and the
    seed log contain **zero** `invalid snapshot purpose` warnings, but no
    solve has run on fly yet (snapshots emit on solve/prepare). The demo's
