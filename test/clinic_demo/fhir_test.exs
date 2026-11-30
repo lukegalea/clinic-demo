@@ -235,9 +235,9 @@ defmodule ClinicDemo.FhirTest do
       assert after_.valid_at == before.valid_at
     end
 
-    test "the façade declares no way to write status other than finish and cancel" do
+    test "the façade declares no generic update: only finish, cancel and the status route" do
       actions = Encounter |> Ash.Resource.Info.actions() |> Enum.map(& &1.name) |> Enum.sort()
-      assert actions == [:cancel, :finish, :read]
+      assert actions == [:cancel, :finish, :read, :set_status]
 
       %{appointment: appointment} = checked_in_visit()
       [row] = encounter(appointment.id)
@@ -247,6 +247,63 @@ defmodule ClinicDemo.FhirTest do
         |> Ash.Changeset.for_update(:update, %{status: :planned}, actor: @staff)
         |> Ash.update!()
       end
+
+      assert source!(appointment.id).status == :checked_in
+    end
+  end
+
+  describe "the status route" do
+    test "arrived is refused with the reason, naming the status and the value" do
+      appointment = booked_visit()
+      before = source!(appointment.id)
+
+      assert {:error, %Ash.Error.Invalid{errors: [error]}} =
+               Fhir.set_encounter_status(appointment.id, :arrived, actor: @staff)
+
+      assert %Ash.Error.Changes.InvalidAttribute{field: :status, value: :arrived} = error
+      message = Exception.message(error)
+      assert message =~ ":status cannot be set to :arrived"
+      assert message =~ "through the visit process's check-in"
+      assert message =~ ":finished, :cancelled"
+
+      after_ = source!(appointment.id)
+      assert after_.status == :scheduled
+      assert after_.valid_at == before.valid_at
+    end
+
+    test "planned and no_show are refused the same way" do
+      %{appointment: appointment} = checked_in_visit()
+
+      for status <- [:planned, :no_show] do
+        assert {:error, %Ash.Error.Invalid{errors: [%{field: :status, value: ^status}]}} =
+                 Fhir.set_encounter_status(appointment.id, status, actor: @staff)
+      end
+
+      assert source!(appointment.id).status == :checked_in
+    end
+
+    test "finished runs the appointment's :complete, with the note" do
+      %{appointment: appointment} = checked_in_visit()
+
+      finished =
+        Fhir.set_encounter_status!(appointment.id, :finished, %{note: "Seen and sent home well."},
+          actor: @staff
+        )
+
+      assert finished.status == :finished
+      assert source!(appointment.id).status == :completed
+    end
+
+    test "a cancellation reason sent with finished is refused, not dropped" do
+      %{appointment: appointment} = checked_in_visit()
+
+      assert {:error, %Ash.Error.Invalid{errors: [%{field: :cancellation_reason}]}} =
+               Fhir.set_encounter_status(
+                 appointment.id,
+                 :finished,
+                 %{note: "Seen and sent home well.", cancellation_reason: "Changed their mind"},
+                 actor: @staff
+               )
 
       assert source!(appointment.id).status == :checked_in
     end

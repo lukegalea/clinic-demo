@@ -27,7 +27,11 @@ defmodule ClinicDemo.Fhir.Encounter do
     * `:cancel` runs the appointment's `:cancel` (status becomes `:cancelled`;
       a reason is required there).
 
-  Any other status change has no action here to run. A write takes effect now:
+  `:set_status` takes a status and runs whichever of the two sets it. Any
+  other status (`:planned`, `:arrived`, `:no_show`) is refused before the
+  appointment is read, naming the status and the value and saying why: a
+  visit arrives or is a no-show through its process's check-in task
+  (`ClinicDemo.Visits.VisitFacade`), never by a write around it. A write takes effect now:
   one carrying `as_of` is refused before the appointment is touched. Reads
   accept `as_of` and pass it to the appointment, which is temporal.
   """
@@ -102,5 +106,14 @@ defmodule ClinicDemo.Fhir.Encounter do
 
     write(:finish, via: :complete, sets: [status: :finished], accepts: [:note])
     write(:cancel, via: :cancel, sets: [status: :cancelled], accepts: [:cancellation_reason])
+
+    route(:set_status,
+      attribute: :status,
+      writes: [:finish, :cancel],
+      because:
+        "An encounter is planned by booking, and arrives or is marked a no-show through " <>
+          "the visit process's check-in, so the visit and its process never disagree " <>
+          "about where it is. Through this vocabulary it can only be finished or cancelled."
+    )
   end
 end
