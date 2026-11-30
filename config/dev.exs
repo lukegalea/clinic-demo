@@ -6,7 +6,8 @@ config :clinic_demo, ClinicDemo.Repo,
   password: System.get_env("DB_PASSWORD", "postgres"),
   hostname: System.get_env("DB_HOST", "localhost"),
   port: String.to_integer(System.get_env("PGPORT", "5432")),
-  database: "clinic_demo_dev",
+  # A scripted demo runs its own instance on its own database (scripts/fhir-facade-demo.sh).
+  database: System.get_env("DB_NAME", "clinic_demo_dev"),
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10

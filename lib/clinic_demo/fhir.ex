@@ -34,6 +34,7 @@ defmodule ClinicDemo.Fhir do
       define :list_encounters, action: :read
       define :finish_encounter, action: :finish, args: [:id, :note]
       define :cancel_encounter, action: :cancel, args: [:id, :cancellation_reason]
+      define :set_encounter_status, action: :set_status, args: [:id, :status]
     end
   end
 end
