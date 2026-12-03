@@ -1,7 +1,7 @@
 defmodule ClinicDemo.Planning.Checks.AppliedByCandidate do
   @moduledoc """
   Gates every write to `Shift`, `Assignment` and `VisitRequest.schedule`: it passes
-  only while `ClinicDemo.Planning.Changes.ApplyCandidate` is writing a candidate's
+  only while `AshPlanning.Changes.ApplyCandidate` is writing a candidate's
   plan.
 
   Caller-supplied options are **not trusted**: a `context:` passed to `place_shift`

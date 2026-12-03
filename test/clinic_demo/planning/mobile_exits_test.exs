@@ -29,7 +29,7 @@ defmodule ClinicDemo.Planning.MobileExitsTest do
   alias AshPlanning.Snapshot, as: PlanningSnapshot
   alias ClinicDemo.BusinessEvents
   alias ClinicDemo.Planning
-  alias ClinicDemo.Planning.{FourEyes, MobileVisits, SnapshotBuilder}
+  alias ClinicDemo.Planning.{FourEyes, Loop, MobileVisits}
   alias ClinicDemo.Scheduling
 
   setup do
@@ -192,7 +192,7 @@ defmodule ClinicDemo.Planning.MobileExitsTest do
       assert v2.check_status == :correct
       refute run2.snapshot_digest == run1.snapshot_digest
 
-      {:ok, payload2} = SnapshotBuilder.problem_payload(run2)
+      {:ok, payload2} = Loop.payload(run2)
       assert length(payload2["problem"]["visits"]) == 2
       assert Enum.all?(payload2["problem"]["visits"], & &1["previous_starts_at"])
 
@@ -280,8 +280,8 @@ defmodule ClinicDemo.Planning.MobileExitsTest do
     end
 
     defp snapshot_of(run) do
-      {:ok, payload} = SnapshotBuilder.problem_payload(run)
-      {:ok, snapshot} = SnapshotBuilder.snapshot_from_payload(payload)
+      {:ok, payload} = Loop.payload(run)
+      {:ok, snapshot} = AshPlanning.Snapshot.from_payload(payload)
       snapshot
     end
 

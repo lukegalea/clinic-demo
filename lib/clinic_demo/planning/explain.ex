@@ -12,7 +12,7 @@ defmodule ClinicDemo.Planning.Explain do
   and not another" is never answered with more than the facts above.
   """
 
-  alias ClinicDemo.Planning.SnapshotBuilder
+  alias ClinicDemo.Planning.Loop
 
   @type explanation :: %{
           appointment_id: String.t(),
@@ -27,7 +27,7 @@ defmodule ClinicDemo.Planning.Explain do
   """
   @spec explain(struct(), struct()) :: {:ok, [explanation()]} | {:error, term()}
   def explain(candidate, run) do
-    with {:ok, payload} <- SnapshotBuilder.problem_payload(run),
+    with {:ok, payload} <- Loop.payload(run),
          {:ok, plan} <- Jason.decode(candidate.assignments) do
       problem = payload["problem"]
       covered = Map.new(plan["assignments"], &{&1["appointment_id"], &1})

@@ -19,7 +19,7 @@ defmodule ClinicDemo.Planning.RosterCheckerTest do
 
   alias AshPlanning.{Backend, Problem}
   alias ClinicDemo.Planning
-  alias ClinicDemo.Planning.{Lowering, RosterValidator, SnapshotBuilder}
+  alias ClinicDemo.Planning.{Loop, Lowering, RosterValidator}
   alias ClinicDemo.Planning.Models.WeeklyRoster
 
   @moduletag :solver
@@ -34,9 +34,9 @@ defmodule ClinicDemo.Planning.RosterCheckerTest do
     {:ok, run} =
       Planning.request_run(%{binding_id: binding.id, model_version_id: mv.id}, actor: staff())
 
-    {:ok, run} = SnapshotBuilder.prepare(run, week_start: monday)
+    {:ok, run} = Loop.prepare(run, week_start: monday)
     assert run.preparation_status == :prepared
-    {:ok, payload} = SnapshotBuilder.problem_payload(run)
+    {:ok, payload} = Loop.payload(run)
     %{team: team, monday: monday, appts: appointments, payload: payload}
   end
 

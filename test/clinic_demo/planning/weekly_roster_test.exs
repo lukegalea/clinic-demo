@@ -19,8 +19,8 @@ defmodule ClinicDemo.Planning.WeeklyRosterTest do
     Binding,
     FourEyes,
     Install,
+    Loop,
     Machinery,
-    SnapshotBuilder,
     StaffingPolicy,
     WeeklyRoster
   }
@@ -153,8 +153,8 @@ defmodule ClinicDemo.Planning.WeeklyRosterTest do
       # The run with the earlier cutoff does not know the removal: it has one input fewer.
       assert seen.stats["inputs"] + 1 == knows.stats["inputs"]
 
-      {:ok, seen_payload} = SnapshotBuilder.problem_payload(seen)
-      {:ok, knows_payload} = SnapshotBuilder.problem_payload(knows)
+      {:ok, seen_payload} = Loop.payload(seen)
+      {:ok, knows_payload} = Loop.payload(knows)
       assert seen_payload["problem"]["unavailable"] == []
       assert [%{"clinician_id" => clinician_id}] = knows_payload["problem"]["unavailable"]
       assert clinician_id == w.team.vet.id
@@ -163,8 +163,8 @@ defmodule ClinicDemo.Planning.WeeklyRosterTest do
     test "the snapshot pins definitions and carries references and hashes only" do
       w = one_day_week()
       {:ok, %{run: run}} = plan_fake(w.monday, staff(), good(w))
-      {:ok, payload} = SnapshotBuilder.problem_payload(run)
-      {:ok, snapshot} = SnapshotBuilder.snapshot_from_payload(payload)
+      {:ok, payload} = Loop.payload(run)
+      {:ok, snapshot} = AshPlanning.Snapshot.from_payload(payload)
 
       assert PlanningSnapshot.verify(snapshot)
 
@@ -183,7 +183,7 @@ defmodule ClinicDemo.Planning.WeeklyRosterTest do
 
       # Tampering with the stored envelope is caught by its digest.
       tampered = put_in(payload, ["snapshot", "knowledge_cutoff"], "2020-01-01T00:00:00Z")
-      assert {:error, :snapshot_digest_mismatch} = SnapshotBuilder.snapshot_from_payload(tampered)
+      assert {:error, :snapshot_digest_mismatch} = AshPlanning.Snapshot.from_payload(tampered)
     end
 
     test "a binding pinned to a decision that is not the published one is definition_drift, not a plan" do
@@ -272,7 +272,7 @@ defmodule ClinicDemo.Planning.WeeklyRosterTest do
           {[{team.vet.id, 1, "early"}], [{booked.id, team.vet.id}]}
         end)
 
-      {:ok, payload} = SnapshotBuilder.problem_payload(run)
+      {:ok, payload} = Loop.payload(run)
       [appointment] = payload["problem"]["appointments"]
       assert appointment["ends_at"] == "#{Date.to_iso8601(monday)}T10:45:00Z"
       assert appointment["required_role"] == "veterinarian"

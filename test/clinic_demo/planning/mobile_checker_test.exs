@@ -21,7 +21,7 @@ defmodule ClinicDemo.Planning.MobileCheckerTest do
 
   alias AshPlanning.{Backend, Problem}
   alias ClinicDemo.Planning
-  alias ClinicDemo.Planning.{MobileLowering, MobileValidator, SnapshotBuilder}
+  alias ClinicDemo.Planning.{Loop, MobileLowering, MobileValidator}
   alias ClinicDemo.Planning.Models.MobileVisits
   alias ClinicDemo.Scheduling
 
@@ -46,9 +46,9 @@ defmodule ClinicDemo.Planning.MobileCheckerTest do
     {:ok, run} =
       Planning.request_run(%{binding_id: binding.id, model_version_id: mv.id}, actor: staff())
 
-    {:ok, run} = SnapshotBuilder.prepare(run, day: monday, clinician_id: vet.id)
+    {:ok, run} = Loop.prepare(run, day: monday, clinician_id: vet.id)
     assert run.preparation_status == :prepared
-    {:ok, payload} = SnapshotBuilder.problem_payload(run)
+    {:ok, payload} = Loop.payload(run)
     %{visit: visit, payload: payload}
   end
 

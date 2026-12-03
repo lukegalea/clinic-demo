@@ -193,7 +193,7 @@ defmodule ClinicDemo.MixProject do
       {:solverl, "~> 1.1"},
       {:ash_open_lineage,
        github: "lukegalea/ash_open_lineage",
-       ref: "c35de0bccf39cc2c64db89729736344f1d51462b",
+       ref: "911f09517e0ebcad3c70c177fadcceb034e18a82",
        override: true},
 
       # The tool under demonstration. Dev and test only, and `runtime: false`:

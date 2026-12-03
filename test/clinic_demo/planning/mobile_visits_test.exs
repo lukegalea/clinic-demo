@@ -15,7 +15,7 @@ defmodule ClinicDemo.Planning.MobileVisitsTest do
 
   alias ClinicDemo.BusinessEvents
   alias ClinicDemo.Planning
-  alias ClinicDemo.Planning.{FourEyes, MobileVisits, SnapshotBuilder}
+  alias ClinicDemo.Planning.{FourEyes, Loop, MobileVisits}
   alias ClinicDemo.Scheduling
   alias Ecto.Adapters.SQL
 
@@ -27,7 +27,7 @@ defmodule ClinicDemo.Planning.MobileVisitsTest do
   end
 
   defp prepared_problem(run) do
-    {:ok, payload} = SnapshotBuilder.problem_payload(run)
+    {:ok, payload} = Loop.payload(run)
     payload["problem"]
   end
 
