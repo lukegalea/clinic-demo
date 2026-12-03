@@ -12,9 +12,9 @@ defmodule ClinicDemo.Planning.MobileVisits do
       # ... the two approvers sign (ClinicDemo.Planning.FourEyes.sign/3);
       # the second signature books the visits.
 
-  `plan/1` is `Run.request` (a person asks), then `SnapshotBuilder.prepare/2` (read
+  `plan/1` is `Run.request` (a person asks), then `Loop.prepare/2` (read
   the day `as_of` the knowledge cutoff, pin the travel matrix, seal the snapshot), then
-  `SolveRunner.solve/2` (a backend solves, the check pipeline proposes and checks every
+  `Loop.solve/2` (a backend solves, the check pipeline proposes and checks every
   candidate). Nothing in it changes the schedule: a candidate is inert until two people
   sign it and it is applied (`ClinicDemo.Planning.MobilePlan.apply_plan/3`).
 
@@ -51,11 +51,10 @@ defmodule ClinicDemo.Planning.MobileVisits do
     Candidate,
     FourEyes,
     Install,
+    Loop,
     Machinery,
     MobileExplain,
-    Run,
-    SnapshotBuilder,
-    SolveRunner
+    Run
   }
 
   alias ClinicDemo.Planning.Models.MobileVisits, as: Model
@@ -66,7 +65,7 @@ defmodule ClinicDemo.Planning.MobileVisits do
 
   Other options: `:matrix_key` (the travel matrix, default `"clinic_van"`), `:cutoff`
   (the knowledge cutoff, default now), `:backend`, `:backend_data`, `:checker_data`,
-  `:await_timeout` (see `ClinicDemo.Planning.SolveRunner`), `:world` (`:operational`,
+  `:await_timeout` (see `ClinicDemo.Planning.Loop`), `:world` (`:operational`,
   the default, or `:scenario` with `:scenario_ref`).
 
   Returns the run as it stands and its candidates, best first (empty when the run
@@ -90,7 +89,7 @@ defmodule ClinicDemo.Planning.MobileVisits do
              actor: actor
            ),
          {:ok, run} <-
-           SnapshotBuilder.prepare(
+           Loop.prepare(
              run,
              Keyword.take(opts, [:day, :clinician_id, :matrix_key, :cutoff, :completeness])
            ),
@@ -117,7 +116,7 @@ defmodule ClinicDemo.Planning.MobileVisits do
   """
   @spec refusals(struct()) :: [map()]
   def refusals(%Run{solve_status: :infeasible} = run) do
-    case SnapshotBuilder.problem_payload(run) do
+    case Loop.payload(run) do
       {:ok, payload} -> MobileExplain.refusals(payload["problem"])
       {:error, _} -> []
     end
@@ -139,7 +138,7 @@ defmodule ClinicDemo.Planning.MobileVisits do
   def submit_for_approval(%Candidate{}), do: {:error, :candidate_not_approvable}
 
   defp solve(%Run{preparation_status: :prepared} = run, opts) do
-    SolveRunner.solve(
+    Loop.solve(
       run,
       Keyword.take(opts, [:backend, :backend_data, :checker_data, :await_timeout])
     )

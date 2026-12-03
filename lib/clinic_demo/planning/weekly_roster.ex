@@ -11,9 +11,9 @@ defmodule ClinicDemo.Planning.WeeklyRoster do
       # ... the two approvers sign (ClinicDemo.Planning.FourEyes.sign/3);
       # the second signature applies it.
 
-  `plan/1` is `Run.request` (a person asks) then `SnapshotBuilder.prepare/2` (read
+  `plan/1` is `Run.request` (a person asks) then `Loop.prepare/2` (read
   the week `as_of` the knowledge cutoff, ask the pinned policy, seal the
-  snapshot) then `SolveRunner.solve/2` (a backend solves, the check pipeline
+  snapshot) then `Loop.solve/2` (a backend solves, the check pipeline
   proposes and checks every candidate). Nothing in it changes the schedule: the
   solver never moves an appointment, and a candidate is inert until two people
   sign it and it is applied.
@@ -38,11 +38,10 @@ defmodule ClinicDemo.Planning.WeeklyRoster do
     Explain,
     FourEyes,
     Install,
+    Loop,
     Machinery,
     ModelVersion,
-    Run,
-    SnapshotBuilder,
-    SolveRunner
+    Run
   }
 
   @doc """
@@ -51,7 +50,7 @@ defmodule ClinicDemo.Planning.WeeklyRoster do
 
   Other options: `:cutoff` (the knowledge cutoff, default now), `:backend`,
   `:backend_data`, `:checker_data`, `:await_timeout` (see
-  `ClinicDemo.Planning.SolveRunner`), `:world` (`:operational`, the default, or
+  `ClinicDemo.Planning.Loop`), `:world` (`:operational`, the default, or
   `:scenario` with `:scenario_ref`).
 
   Returns the run as it stands and its candidates, best first (empty when the
@@ -74,7 +73,7 @@ defmodule ClinicDemo.Planning.WeeklyRoster do
              actor: actor
            ),
          {:ok, run} <-
-           SnapshotBuilder.prepare(run, Keyword.take(opts, [:week_start, :cutoff, :completeness])),
+           Loop.prepare(run, Keyword.take(opts, [:week_start, :cutoff, :completeness])),
          {:ok, run} <- solve(run, opts) do
       candidates = candidates(run)
       supersede_earlier(run, candidates, week_start)
@@ -145,7 +144,7 @@ defmodule ClinicDemo.Planning.WeeklyRoster do
   end
 
   defp solve(%Run{preparation_status: :prepared} = run, opts) do
-    SolveRunner.solve(
+    Loop.solve(
       run,
       Keyword.take(opts, [:backend, :backend_data, :checker_data, :await_timeout])
     )

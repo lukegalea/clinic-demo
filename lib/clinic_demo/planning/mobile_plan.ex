@@ -1,6 +1,6 @@
 defmodule ClinicDemo.Planning.MobilePlan do
   @moduledoc """
-  The mobile-visits plan's side of the planning loop: the `ClinicDemo.Planning.Model`
+  The mobile-visits plan's side of the planning loop: the `AshPlanning.Model`
   callbacks of `ClinicDemo.Planning.Models.MobileVisits`.
 
     * `build/4` reads one veterinarian's day (`ClinicDemo.Planning.MobileReader`,
@@ -10,7 +10,7 @@ defmodule ClinicDemo.Planning.MobilePlan do
       back to stops and legs, say how much of the applied plan it keeps, and check it
       with `MobileValidator`. A mobile plan leaves nothing unresolved: every request
       is placed or the run is `:infeasible`, so `obligations/1` is empty;
-    * `current_inputs/1` and `apply_plan/3` are `Candidate.apply`: the day's inputs as
+    * `current_inputs/2` and `apply_plan/3` are `Candidate.apply`: the day's inputs as
       they are now, and the writes, as the approving person: each unscheduled request
       is booked as a **mobile `Appointment`** and marked scheduled, each already
       scheduled one whose start moved is rescheduled, the rest are left alone (and
@@ -47,7 +47,7 @@ defmodule ClinicDemo.Planning.MobilePlan do
   solved for a day that cannot be planned as it stands.
   """
   @spec build(struct(), keyword(), DateTime.t(), [Definition.t()]) ::
-          {:ok, ClinicDemo.Planning.Model.built()} | {:error, term()}
+          {:ok, AshPlanning.Model.built()} | {:error, term()}
   def build(_run, opts, cutoff, _definitions) do
     day = Keyword.fetch!(opts, :day)
     clinician_id = Keyword.fetch!(opts, :clinician_id)
@@ -198,13 +198,15 @@ defmodule ClinicDemo.Planning.MobilePlan do
 
   @doc "The independent check: `MobileValidator`."
   @spec validate(map(), map()) :: :ok | {:error, [AshPlanning.Violation.t()]}
-  defdelegate validate(problem, assignments), to: MobileValidator
+  def validate(%{"problem" => problem}, assignments),
+    do: MobileValidator.validate(problem, assignments)
 
   # ── apply ──────────────────────────────────────────────────────────────────
 
   @doc "The day's inputs as they are now (the freshness recheck's other side)."
-  @spec current_inputs(map()) :: {:ok, [AshOpenLineage.Snapshot.Input.t()]} | {:error, term()}
-  def current_inputs(payload) do
+  @spec current_inputs(map(), AshPlanning.Model.context()) ::
+          {:ok, [AshOpenLineage.Snapshot.Input.t()]} | {:error, term()}
+  def current_inputs(payload, _context) do
     with {:ok, day, clinician_id, matrix_key} <- scope_of(payload),
          {:ok, facts} <-
            MobileReader.read(day, clinician_id, DateTime.utc_now(), matrix_key: matrix_key) do
@@ -228,8 +230,9 @@ defmodule ClinicDemo.Planning.MobilePlan do
   the caller rolls everything back. A candidate or problem that cannot be read is a
   bare atom.
   """
-  @spec apply_plan(struct(), map(), map()) :: {:ok, map()} | {:error, term()}
-  def apply_plan(candidate, payload, actor) do
+  @spec apply_plan(struct(), map(), AshPlanning.Model.context()) ::
+          {:ok, map()} | {:error, term()}
+  def apply_plan(candidate, payload, %{actor: actor}) do
     with {:ok, stops} <- stops(candidate),
          {:ok, day, clinician_id, matrix_key} <- scope_of(payload),
          {:ok, facts} <-

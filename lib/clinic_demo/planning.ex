@@ -26,7 +26,7 @@ defmodule ClinicDemo.Planning do
 
   The same loop plans a second thing: one veterinarian's mobile visits for one day
   against a versioned travel matrix (`ClinicDemo.Planning.MobileVisits`). Each plan
-  is a `ClinicDemo.Planning.Model`; the five resources are shared.
+  is an `AshPlanning.Model`; the five resources are shared.
 
   The entry points are `ClinicDemo.Planning.WeeklyRoster` and
   `ClinicDemo.Planning.MobileVisits`.

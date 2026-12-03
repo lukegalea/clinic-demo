@@ -33,7 +33,7 @@ defmodule ClinicDemo.Planning.FlagshipTest do
   alias ClinicDemo.BusinessEvents
   alias ClinicDemo.BusinessEvents.Ledger
   alias ClinicDemo.Planning
-  alias ClinicDemo.Planning.{FourEyes, SnapshotBuilder, WeeklyRoster}
+  alias ClinicDemo.Planning.{FourEyes, Loop, WeeklyRoster}
   alias ClinicDemo.Scheduling
   alias ClinicDemo.Visits.Instance
 
@@ -120,8 +120,8 @@ defmodule ClinicDemo.Planning.FlagshipTest do
     assert v1.unresolved_obligations == []
 
     # The snapshot is sealed, replayable and pins the staffing decision and the model.
-    {:ok, payload} = SnapshotBuilder.problem_payload(run1)
-    {:ok, snapshot} = SnapshotBuilder.snapshot_from_payload(payload)
+    {:ok, payload} = Loop.payload(run1)
+    {:ok, snapshot} = AshPlanning.Snapshot.from_payload(payload)
     assert PlanningSnapshot.verify(snapshot)
     assert snapshot.digest == run1.snapshot_digest
     assert snapshot.purpose == :"planning.weekly_roster"
@@ -175,7 +175,7 @@ defmodule ClinicDemo.Planning.FlagshipTest do
     assert v2.check_status == :correct
 
     # The replan read what was applied: the applied plan is part of its snapshot.
-    {:ok, payload2} = SnapshotBuilder.problem_payload(run2)
+    {:ok, payload2} = Loop.payload(run2)
     assert length(payload2["problem"]["previous"]["shifts"]) == 4
     assert length(payload2["problem"]["previous"]["assignments"]) == 5
     refute run2.snapshot_digest == run1.snapshot_digest

@@ -1,7 +1,7 @@
 defmodule ClinicDemo.Planning.Install do
   @moduledoc """
   Publishes a planning model and binds it, idempotently. The model is any
-  `ClinicDemo.Planning.Model` (default: the weekly roster).
+  `AshPlanning.Model` (default: the weekly roster).
 
       %{model_version: mv, binding: binding} = ClinicDemo.Planning.Install.install!()
       ClinicDemo.Planning.Install.install!(ClinicDemo.Planning.Models.MobileVisits)

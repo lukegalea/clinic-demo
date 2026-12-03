@@ -1,6 +1,6 @@
 defmodule ClinicDemo.Planning.RosterPlan do
   @moduledoc """
-  The weekly roster's side of the planning loop: the `ClinicDemo.Planning.Model`
+  The weekly roster's side of the planning loop: the `AshPlanning.Model`
   callbacks of `ClinicDemo.Planning.Models.WeeklyRoster`.
 
     * `build/4` reads the week (`ClinicDemo.Planning.Reader`, `as_of` the cutoff),
@@ -10,7 +10,7 @@ defmodule ClinicDemo.Planning.RosterPlan do
     * `decode/2`, `summarize/3`, `obligations/1` and `validate/2` read a model answer
       back to shifts and assignments, say how much of the applied plan it keeps, name
       the appointments left uncovered, and check it with `RosterValidator`;
-    * `current_inputs/1` and `apply_plan/3` are `Candidate.apply`: the inputs as they
+    * `current_inputs/2` and `apply_plan/3` are `Candidate.apply`: the inputs as they
       are now, and the `Shift`/`Assignment` writes, diffed against what is applied.
   """
 
@@ -33,7 +33,7 @@ defmodule ClinicDemo.Planning.RosterPlan do
   for a week that cannot be planned as it stands.
   """
   @spec build(struct(), keyword(), DateTime.t(), [Definition.t()]) ::
-          {:ok, ClinicDemo.Planning.Model.built()} | {:error, term()}
+          {:ok, AshPlanning.Model.built()} | {:error, term()}
   def build(_run, opts, cutoff, definitions) do
     week_start = Keyword.fetch!(opts, :week_start)
 
@@ -210,13 +210,15 @@ defmodule ClinicDemo.Planning.RosterPlan do
 
   @doc "The independent check: `RosterValidator`."
   @spec validate(map(), map()) :: :ok | {:error, [AshPlanning.Violation.t()]}
-  defdelegate validate(problem, assignments), to: RosterValidator
+  def validate(%{"problem" => problem}, assignments),
+    do: RosterValidator.validate(problem, assignments)
 
   # ── apply ──────────────────────────────────────────────────────────────────
 
   @doc "The week's inputs as they are now (the freshness recheck's other side)."
-  @spec current_inputs(map()) :: {:ok, [AshOpenLineage.Snapshot.Input.t()]} | {:error, term()}
-  def current_inputs(payload) do
+  @spec current_inputs(map(), AshPlanning.Model.context()) ::
+          {:ok, [AshOpenLineage.Snapshot.Input.t()]} | {:error, term()}
+  def current_inputs(payload, _context) do
     case Date.from_iso8601(payload["problem"]["week_start"]) do
       {:ok, week_start} ->
         {:ok, week_start |> Reader.read(DateTime.utc_now()) |> Reader.inputs()}
@@ -235,8 +237,9 @@ defmodule ClinicDemo.Planning.RosterPlan do
   the caller rolls everything back. Returns `{:error, {:refused, error}}` for a
   refused write and a bare atom for a candidate or problem that cannot be read.
   """
-  @spec apply_plan(struct(), map(), map()) :: {:ok, map()} | {:error, term()}
-  def apply_plan(candidate, payload, actor) do
+  @spec apply_plan(struct(), map(), AshPlanning.Model.context()) ::
+          {:ok, map()} | {:error, term()}
+  def apply_plan(candidate, payload, %{actor: actor}) do
     with {:ok, plan} <- plan(candidate),
          {:ok, week_start} <- Date.from_iso8601(payload["problem"]["week_start"]) do
       facts = Reader.read(week_start, DateTime.utc_now())

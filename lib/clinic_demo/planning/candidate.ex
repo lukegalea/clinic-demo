@@ -17,10 +17,11 @@ defmodule ClinicDemo.Planning.Candidate do
     * `reject` is any leadership clinician: either approver may turn a candidate
       down.
 
-  `apply` is where the schedule changes: `ClinicDemo.Planning.Changes.ApplyCandidate`
-  rechecks every input the plan read, writes the `Shift` and `Assignment` rows in
-  the action's own transaction as the approving person, and on drift refuses and
-  leaves the candidate `:rejected` and `:stale`.
+  `apply` is where the schedule changes: `AshPlanning.Changes.ApplyCandidate` rechecks
+  every input the plan read behind the package's one fence, has the candidate's model
+  write the schedule (the `Shift` and `Assignment` rows, or the mobile `Appointment`s)
+  in the action's own transaction as the approving person, and on drift or a refused
+  write leaves the candidate `:rejected` and `:stale`.
   """
 
   use Ash.Resource,
@@ -28,6 +29,8 @@ defmodule ClinicDemo.Planning.Candidate do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     fragments: [AshPlanning.Fragment.Candidate]
+
+  alias ClinicDemo.Planning.Model
 
   postgres do
     table "planning_candidates"
@@ -39,9 +42,10 @@ defmodule ClinicDemo.Planning.Candidate do
   end
 
   changes do
-    change ClinicDemo.Planning.Changes.ApplyCandidate,
-      on: [:update],
-      where: action_is(:apply)
+    change {AshPlanning.Changes.ApplyCandidate,
+            models: Model.all(), machinery_actor: {ClinicDemo.Planning.Machinery, :actor, []}},
+           on: [:update],
+           where: action_is(:apply)
   end
 
   relationships do
