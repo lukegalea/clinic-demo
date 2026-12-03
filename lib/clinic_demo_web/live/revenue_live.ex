@@ -23,6 +23,11 @@ defmodule ClinicDemoWeb.RevenueLive do
       weekly answer beside it, and every simulated number wears the
       `SIMULATION · <run>` badge — cyan is a data accent for sim-sourced
       pixels only.
+    * **What if — appointment reminders** — a paired what-if
+      (`ClinicDemo.Planning.WhatIf`): the next four weeks' revenue with and without
+      reminders, read from the same random draws, as a mean difference with an interval.
+      Badged SIMULATION; visits with no history to simulate from are listed as dropped.
+      Nothing is written.
     * **Completion rates** — observed terminal visits and completion share
       per catalogue type, plus the clinic-wide row the fallback chain
       floors at.
@@ -37,6 +42,7 @@ defmodule ClinicDemoWeb.RevenueLive do
   alias ClinicDemo.BusinessEvents.ValueDrainer
   alias ClinicDemo.Finance
   alias ClinicDemo.Finance.Forecast
+  alias ClinicDemo.Planning.WhatIf
   alias ClinicDemoWeb.A2ui.AsOfSurface
   alias ClinicDemoWeb.A2ui.SurfaceChrome
 
@@ -74,6 +80,8 @@ defmodule ClinicDemoWeb.RevenueLive do
         future_days: @future_days
       )
       |> assign(:generating, false)
+      |> assign(:what_if, nil)
+      |> assign(:what_if_running, false)
       # The scenario panel's draft: a param-only form per control — the
       # change/click events are what matter; the knob is a draft until
       # Generate turns it into a run.
@@ -239,7 +247,29 @@ defmodule ClinicDemoWeb.RevenueLive do
     end
   end
 
+  # The what-if reads the schedule and draws in memory; it writes nothing.
+  def handle_event("what-if", _params, socket) do
+    if socket.assigns.what_if_running do
+      {:noreply, socket}
+    else
+      {:noreply,
+       socket
+       |> assign(:what_if_running, true)
+       |> start_async(:what_if, fn -> WhatIf.compare() end)}
+    end
+  end
+
   @impl true
+  def handle_async(:what_if, {:ok, outcome}, socket),
+    do: {:noreply, assign(socket, what_if: outcome, what_if_running: false)}
+
+  def handle_async(:what_if, {:exit, reason}, socket) do
+    {:noreply,
+     socket
+     |> assign(:what_if_running, false)
+     |> put_flash(:error, "What-if failed — #{describe_reason(reason)}")}
+  end
+
   def handle_async(:generate_run, {:ok, result}, socket) do
     {:noreply,
      socket
@@ -568,6 +598,31 @@ defmodule ClinicDemoWeb.RevenueLive do
               </tbody>
             </table>
           </section>
+
+          <section
+            aria-label="What-if compare"
+            id="what-if"
+            class="rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <h2 class="mb-1 text-lg font-heading">What if — appointment reminders</h2>
+              <.sim_badge :if={match?({:ok, _}, @what_if)} run={what_if_run(@what_if)} />
+            </div>
+            <p class="mb-3 text-sm text-foreground/60">
+              Revenue the next four weeks' visits would recognize with and without reminders, both read from the same random draws per visit. Reminders are assumed to cut lapsed visits by 30 percent; that is a parameter, not something the history measured. Nothing here is written to the books.
+            </p>
+            <button
+              id="what-if-run"
+              type="button"
+              phx-click="what-if"
+              disabled={@what_if_running}
+              class="rounded-base border-2 border-border bg-main px-3 py-1.5 text-sm font-heading shadow-shadow disabled:opacity-60"
+            >
+              <span class="phx-click-loading:hidden">Compare →</span>
+              <span class="hidden phx-click-loading:inline">Comparing…</span>
+            </button>
+            <.what_if_result :if={@what_if} result={@what_if} />
+          </section>
         </div>
       </div>
     </div>
@@ -602,6 +657,85 @@ defmodule ClinicDemoWeb.RevenueLive do
       <div :if={@sub} class="text-xs font-base opacity-80">{@sub}</div>
     </div>
     """
+  end
+
+  attr :result, :any, required: true
+
+  defp what_if_result(%{result: {:error, :no_pairs}} = assigns) do
+    ~H"""
+    <p id="what-if-empty" class="mt-3 text-sm text-foreground/70">
+      No scheduled visit has history to simulate from, so there is nothing to compare.
+    </p>
+    """
+  end
+
+  defp what_if_result(%{result: {:error, reason}} = assigns) do
+    assigns = assign(assigns, :reason, describe_reason(reason))
+
+    ~H"""
+    <p id="what-if-error" class="mt-3 text-sm text-foreground/70">
+      The what-if could not run — {@reason}
+    </p>
+    """
+  end
+
+  defp what_if_result(%{result: {:ok, result}} = assigns) do
+    assigns = assign(assigns, result: result, dropped: dropped_visits(result.dropped))
+
+    ~H"""
+    <div id="what-if-result" class="mt-3 text-sm">
+      <p>
+        <span class="font-heading">Mean difference per visit-run</span>
+        <span data-testid="what-if-mean" class="font-base">
+          {signed_money(@result.mean_difference)}
+        </span>
+        over {@result.pairs} paired runs
+      </p>
+      <p :if={@result.interval} data-testid="what-if-interval" class="text-foreground/70">
+        {round(@result.interval.level * 100)}% interval {signed_money(@result.interval.low)} to {signed_money(
+          @result.interval.high
+        )}
+      </p>
+      <p :if={!@result.interval} data-testid="what-if-no-interval" class="text-foreground/70">
+        Too few paired runs for an interval.
+      </p>
+      <div :if={@dropped != []} id="what-if-dropped" class="mt-3">
+        <h3 class="font-heading">Dropped runs</h3>
+        <p class="text-foreground/60">
+          Left out of the difference, not counted as zero.
+        </p>
+        <ul class="mt-1 list-disc pl-5">
+          <li :for={row <- @dropped} data-testid="what-if-dropped-row">
+            Visit {row.visit} — {row.runs} runs, {row.reason}
+          </li>
+        </ul>
+      </div>
+    </div>
+    """
+  end
+
+  defp what_if_run({:ok, result}), do: "#{result.base} → #{result.alt}"
+
+  # `Compare` lists a dropped run once per side; the page lists each visit once
+  # per reason with the runs it lost.
+  defp dropped_visits(dropped) do
+    dropped
+    |> Enum.uniq_by(&{&1.key, &1.reason})
+    |> Enum.group_by(fn %{key: {visit, _rep}, reason: reason} -> {visit, reason} end)
+    |> Enum.map(fn {{visit, reason}, runs} ->
+      %{visit: visit, runs: length(runs), reason: dropped_reason(reason)}
+    end)
+    |> Enum.sort_by(& &1.visit)
+  end
+
+  defp dropped_reason({:errored, :no_history}), do: "no history to simulate from"
+  defp dropped_reason({:errored, reason}), do: "run errored: #{inspect(reason)}"
+  defp dropped_reason({:other_side_errored, _}), do: "the other scenario errored"
+  defp dropped_reason(:missing_on_other_side), do: "missing from the other scenario"
+
+  defp signed_money(amount) do
+    sign = if amount < 0, do: "−", else: "+"
+    "#{sign}$#{:erlang.float_to_binary(abs(amount) * 1.0, decimals: 2)}"
   end
 
   attr :run, :string, required: true

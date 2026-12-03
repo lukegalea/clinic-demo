@@ -150,6 +150,38 @@ defmodule ClinicDemoWeb.RevenueSimTest do
     appointment
   end
 
+  # ── what-if compare ─────────────────────────────────────────────────────
+
+  describe "the what-if compare" do
+    test "at rest the panel is quiet; a click lands a badged paired difference", %{conn: conn} do
+      {:ok, view, html} = live(conn, ~p"/revenue")
+
+      assert html =~ ~s(id="what-if")
+      refute has_element?(view, "#what-if-result")
+      refute has_element?(view, "#what-if [data-testid=sim-badge]")
+
+      render_click(view, "what-if")
+      render_async(view, 30_000)
+
+      assert has_element?(view, "#what-if-result")
+      assert has_element?(view, "#what-if [data-testid=sim-badge]", "SIMULATION")
+      # History here is all completions (rate 1.0), so reminders change nothing.
+      assert has_element?(view, "[data-testid=what-if-mean]", "+$0.00")
+      assert has_element?(view, "[data-testid=what-if-interval]")
+      refute has_element?(view, "#what-if-dropped")
+    end
+
+    test "nothing is written to the ledger by a what-if", %{conn: conn} do
+      before = length(Scenarios.runs())
+      {:ok, view, _html} = live(conn, ~p"/revenue")
+
+      render_click(view, "what-if")
+      render_async(view, 30_000)
+
+      assert length(Scenarios.runs()) == before
+    end
+  end
+
   # ── knob → generate → run → overlay ─────────────────────────────────────
 
   describe "the scenario round trip" do
