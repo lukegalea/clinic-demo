@@ -209,18 +209,31 @@ defmodule ClinicDemoWeb.RevenueLiveTest do
 
     ValueProjector.drain(:clinic)
 
-    # At rest: the live page — both recognitions, the green chip.
+    # The headline is this calendar month's recognitions as they read at the
+    # instant, so how many show depends on the day of the month the suite runs:
+    # the fresh visit is always this month's, the older one (recognized ten days
+    # ago) only when ten days ago is in this month.
+    older_this_month =
+      if Date.beginning_of_month(DateTime.to_date(days_ago(10))) ==
+           Date.beginning_of_month(Date.utc_today()),
+         do: 1,
+         else: 0
+
+    recognized = fn count -> {"$#{120 * count}", "#{count} charges"} end
+    {live_total, live_count} = recognized.(1 + older_this_month)
+
+    # At rest: the live page — both recognitions (the month's), the green chip.
     {:ok, view, html} = live(conn, ~p"/revenue")
-    assert html =~ "$240"
-    assert html =~ "2 charges"
+    assert html =~ live_total
+    assert html =~ live_count
     assert html =~ "Live now"
 
     # Sampled instants across the visit's history: at five days back only
     # the older recognition existed; at twenty days back the visit was
     # still open and nothing had been recognized.
-    for {instant, expected_total, expected_count} <- [
-          {days_ago(5), "$120", "1 charges"},
-          {days_ago(20), "$0", "0 charges"}
+    for {instant, {expected_total, expected_count}} <- [
+          {days_ago(5), recognized.(older_this_month)},
+          {days_ago(20), recognized.(0)}
         ] do
       iso = DateTime.to_iso8601(instant)
 
@@ -246,7 +259,7 @@ defmodule ClinicDemoWeb.RevenueLiveTest do
     # Back to the present: the URL drops the param and the page is the
     # live page again.
     assert html = render_patch(view, "?as_of=")
-    assert html =~ "$240"
+    assert html =~ live_total
     assert html =~ "Live now"
   end
 
