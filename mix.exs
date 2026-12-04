@@ -128,7 +128,7 @@ defmodule ClinicDemo.MixProject do
       # temporal-resources line: `Appointment` is a temporal resource (board
       # time travel reads it "as of" an instant), which needs this Ash plus an
       # ash_postgres that can split periods on PostgreSQL 18.
-      {:ash, "~> 3.34"},
+      {:ash, "~> 3.39"},
       {:ash_postgres, "~> 2.14"},
 
       # The Appointment lifecycle as a formal machine: transitions declared
