@@ -8,6 +8,11 @@ defmodule ClinicDemo.EvidenceSpike.Models do
   the spike reads endpoint details. Nothing here is recorded: fixtures carry
   only `provider:model_id` (`ClinicDemo.EvidenceSpike.Wire.model_label/1`).
 
+  A verifier's `{:typesafe, ...}` tuple is not in ReqLLM's catalog, so
+  `ClinicDemo.EvidenceSpike.Wire` evaluates it through
+  `ClinicDemo.TypeSafeWire`: an inline spec for the model, the tuple's
+  options as call options.
+
   ## Environment
 
   The operator puts these in `~/.config/system-one/endpoints.env`. The mix

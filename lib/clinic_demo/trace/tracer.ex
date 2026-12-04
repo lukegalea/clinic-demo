@@ -29,10 +29,10 @@ defmodule ClinicDemo.Trace.Tracer do
 
         ctx ->
           %{
-            name: to_string(name),
+            name: span_name(name),
             kind: :internal,
             status: :unset,
-            attributes: %{"ash.span_type" => to_string(type)},
+            attributes: %{"ash.span_type" => span_name(type)},
             start: System.monotonic_time(:microsecond),
             end: nil,
             trace_id: ctx.trace_id,
@@ -99,6 +99,10 @@ defmodule ClinicDemo.Trace.Tracer do
   def set_handled_error(error, _opts), do: mark_error(error)
 
   # -- spans ----------------------------------------------------------------
+
+  # Ash 3.39 names an authorization span with a path such as [:authorization, :run_checks].
+  defp span_name(name) when is_list(name), do: Enum.map_join(name, ".", &to_string/1)
+  defp span_name(name), do: to_string(name)
 
   defp parent_id(ctx) do
     case Process.get(@stack, []) do
