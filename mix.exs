@@ -217,9 +217,11 @@ defmodule ClinicDemo.MixProject do
       # the interpreter, ReqLLM speaks to the model. The console degrades
       # honestly (surface buttons only) when no provider key is set.
       {:ash_ai, "~> 1.0"},
-      # < 1.30: from 1.30 on `evaluate` rejects the tuple TypeSafe spec ("Unknown
-      # evaluation model spec"); 1.29.0 is the first release with EEF-CVE-2026-107685 fixed.
-      {:req_llm, "~> 1.7 and < 1.30.0"},
+      # >= 1.29.0: the first release with EEF-CVE-2026-107685 fixed. Its
+      # `evaluate` takes an uncatalogued TypeSafe model only as an inline
+      # spec, which `ClinicDemo.TypeSafeWire` builds; < 1.30 until a newer
+      # release is checked against that wiring.
+      {:req_llm, ">= 1.29.0 and < 1.30.0"},
       # Declared explicitly: the calibration task's best-effort unload
       # POST goes through Req directly (it rides req_llm's resolution
       # already; declared because the task calls it).

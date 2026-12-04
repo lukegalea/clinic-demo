@@ -5,7 +5,8 @@ defmodule ClinicDemo.EvidenceSpike.Wire do
   `ash_ai`'s `prompt/2` and `evaluate/2` both take a `req_llm:` option naming
   the module they call `generate_object/4` and `evaluate/4` on. This module is
   that seam. It is **not** an HTTP client. In `:live` and `:record` modes, it
-  delegates to ReqLLM unchanged. In `:replay` mode, it answers from a fixture
+  delegates to ReqLLM unchanged (a TypeSafe verifier through
+  `ClinicDemo.TypeSafeWire`, which passes it as an inline spec). In `:replay` mode, it answers from a fixture
   set. In `:stub` mode, it answers from `ClinicDemo.EvidenceSpike.Stub`.
 
   The mode and the fixture set come from application config
@@ -36,6 +37,7 @@ defmodule ClinicDemo.EvidenceSpike.Wire do
   """
 
   alias ClinicDemo.EvidenceSpike.Stub
+  alias ClinicDemo.TypeSafeWire
 
   @fixture_dir "priv/evidence_spike/fixtures"
 
@@ -55,7 +57,7 @@ defmodule ClinicDemo.EvidenceSpike.Wire do
 
     exchange(model, payload, fn ->
       {model, opts} = lift_call_opts(model, opts)
-      ReqLLM.evaluate(model, state, questions, opts)
+      TypeSafeWire.evaluate(model, state, questions, opts)
     end)
   end
 

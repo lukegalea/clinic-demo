@@ -16,6 +16,9 @@ defmodule ClinicDemo.SystemOneSpike do
   Every action returns `AshAi.Actions.Result`, so the answer arrives with the
   model id the server reported and its token usage.
 
+  Each call goes through `ClinicDemo.TypeSafeWire`, which hands ReqLLM the
+  Ollaya model as an inline spec and the transport as call options.
+
   The model is chosen per call through the action input's context. See
   `ClinicDemo.SystemOneSpike.Models`:
 
@@ -28,9 +31,10 @@ defmodule ClinicDemo.SystemOneSpike do
 
   use Ash.Resource, domain: ClinicDemo.Spikes
 
-  import AshAi.Actions, only: [evaluate: 1]
+  import AshAi.Actions, only: [evaluate: 2]
 
   alias ClinicDemo.SystemOneSpike.Models
+  alias ClinicDemo.TypeSafeWire
 
   @urgency_options Ash.Resource.Info.attribute(ClinicDemo.Scheduling.Appointment, :triage_urgency).constraints[
                      :one_of
@@ -79,7 +83,7 @@ defmodule ClinicDemo.SystemOneSpike do
 
       argument :notes, :string, allow_nil?: false, constraints: [allow_empty?: false]
 
-      run evaluate(&Models.for_input/2)
+      run evaluate(&Models.for_input/2, req_llm: TypeSafeWire)
     end
 
     action :presenting_urgency, AshAi.Actions.Result do
@@ -91,7 +95,7 @@ defmodule ClinicDemo.SystemOneSpike do
       argument :species, :string, allow_nil?: false
       argument :age_band, :string, allow_nil?: false
 
-      run evaluate(&Models.for_input/2)
+      run evaluate(&Models.for_input/2, req_llm: TypeSafeWire)
     end
 
     action :both, AshAi.Actions.Result do
@@ -118,7 +122,7 @@ defmodule ClinicDemo.SystemOneSpike do
       argument :species, :string, allow_nil?: false
       argument :age_band, :string, allow_nil?: false
 
-      run evaluate(&Models.for_input/2)
+      run evaluate(&Models.for_input/2, req_llm: TypeSafeWire)
     end
   end
 end

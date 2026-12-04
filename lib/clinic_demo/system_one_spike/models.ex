@@ -7,6 +7,11 @@ defmodule ClinicDemo.SystemOneSpike.Models do
   model spec**: `{:typesafe, model_id, base_url: ..., api_key: ...}`. Ollaya
   speaks the TypeSafe wire (`POST /v1/systemone`) on port 11435.
 
+  The tuple is this spike's own description of the call. ReqLLM's `evaluate`
+  resolves a tuple only against its catalog, so the actions pass it through
+  `ClinicDemo.TypeSafeWire`, which sends the model as an inline spec and the
+  tuple's options as call options.
+
   The action resolves its spec from the action input's context, through
   `for_input/2`:
 
