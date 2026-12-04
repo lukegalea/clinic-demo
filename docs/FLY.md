@@ -221,11 +221,14 @@ Run the seed on the app machine itself. Three things rule out the alternatives:
 * The seed runs as a second BEAM beside the app. That is why `fly.toml` sizes the machine at 2gb,
   and why the seed must be detached: the walk takes about 85 minutes, longer than an ssh session
   or the auto-stop idle window reliably lasts.
+* The seed runs as `nobody`, like the app. The planning solver starts through erlexec, whose
+  `exec-port` refuses to run as root (exit 4, `Not allowed to run as root without setting
+  effective user`), and `fly ssh console` logs in as root.
 
 ```bash
 M=<app-machine-id>
 fly machine update $M -a clinic-demo-lg --autostop=off --yes    # an idle app would stop mid-seed
-fly ssh console -a clinic-demo-lg -C "sh -c 'setsid nohup /app/bin/clinic_demo eval ClinicDemo.Release.seed\(\) > /tmp/seed.log 2>&1 < /dev/null &'"
+fly ssh console -a clinic-demo-lg -C "su -s /bin/sh nobody -p -c 'setsid nohup /app/bin/clinic_demo eval ClinicDemo.Release.seed\(\) > /tmp/seed.log 2>&1 < /dev/null &'"
 # poll until the last step prints; it lands after "Value projection: folded N value events"
 fly ssh console -a clinic-demo-lg -C "sh -c 'grep -c . /tmp/seed.log; grep -E \"Value projection: folded|\\*\\* \\(\" /tmp/seed.log'"
 fly machine update $M -a clinic-demo-lg --autostop=stop --yes   # back to fly.toml's posture
