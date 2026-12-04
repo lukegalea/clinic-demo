@@ -32,7 +32,7 @@ defmodule ClinicDemo.Trace.Tracer do
             name: span_name(name),
             kind: :internal,
             status: :unset,
-            attributes: %{"ash.span_type" => to_string(type)},
+            attributes: %{"ash.span_type" => span_name(type)},
             start: System.monotonic_time(:microsecond),
             end: nil,
             trace_id: ctx.trace_id,
