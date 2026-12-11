@@ -56,6 +56,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-elixir
+      # docs/domain-map.json is the source of the generated regions in
+      # docs/DOMAIN-MAP.md (mix ash_agent.domain_map). A derived artifact that
+      # can drift from its source will, so the rendered map is checked here.
+      - run: mix ash_agent.domain_map --check
       # The `mix test` alias runs `ash.setup --quiet` (create + migrate)
       # itself, so there is no setup task here.
       - run: mix test

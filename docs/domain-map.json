@@ -1,0 +1,428 @@
+{
+  "adopted": [
+    {
+      "package": "ash_agent_tools",
+      "role": "Read-only introspection for agents: describe, validate, search, context, and this map."
+    }
+  ],
+  "contexts": [
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Scheduling",
+      "edges": [],
+      "id": "scheduling",
+      "mission": "Appointment scheduling for a small veterinary clinic: patients (the animals), clinicians and the appointments that join them, plus mobile visits and the weekly roster. Every function the rest of the app calls is generated from an action.",
+      "name": "Scheduling",
+      "packages": [],
+      "plane": "clinic",
+      "terms": [
+        {
+          "term": "Patient",
+          "definition": "The animal being seen."
+        },
+        {
+          "term": "Clinician",
+          "definition": "Who sees the patient."
+        },
+        {
+          "term": "Appointment",
+          "definition": "A patient booked with a clinician at a time. Its lifecycle is a state machine: scheduled, checked in, completed, cancelled or no-show."
+        },
+        {
+          "term": "VisitRequest",
+          "definition": "A mobile visit asked for; temporal, and scheduled only by applying a plan."
+        },
+        {
+          "term": "Availability",
+          "definition": "When a clinician can work; temporal, read as of a knowledge cutoff."
+        },
+        {
+          "term": "Shift",
+          "definition": "A worked shift, created only when a person applies a roster candidate."
+        },
+        {
+          "term": "Assignment",
+          "definition": "An appointment placed on a shift, created with it when a roster candidate is applied."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Fhir",
+      "edges": [],
+      "id": "fhir",
+      "mission": "The scheduling resources in a second vocabulary, named after HL7 FHIR R4. Façades with no table: reads and named writes run the scheduling resource's own actions as the caller, so its policies, state machine and audit log decide.",
+      "name": "FHIR",
+      "packages": [
+        "ash_strangler"
+      ],
+      "plane": "clinic",
+      "terms": [
+        {
+          "term": "Patient",
+          "definition": "The FHIR name over `Scheduling.Patient`."
+        },
+        {
+          "term": "Practitioner",
+          "definition": "The FHIR name over `Scheduling.Clinician`."
+        },
+        {
+          "term": "Location",
+          "definition": "The FHIR name over `Scheduling.ServiceLocation`."
+        },
+        {
+          "term": "Encounter",
+          "definition": "The FHIR name over `Scheduling.Appointment`."
+        },
+        {
+          "term": "Façade",
+          "definition": "A resource over resources (`AshStrangler.Facade`): no table, and one record per fact, on the source."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Planning",
+      "edges": [],
+      "id": "planning",
+      "mission": "The clinic's weekly staffing planner: a constraint-solving proposal kernel on `ash_planning`. A candidate is inert until the clinic manager and the head vet both sign it off and it is applied after a freshness recheck. The solver never changes a booking.",
+      "name": "Planning",
+      "packages": [
+        "ash_planning"
+      ],
+      "plane": "rules-and-processes",
+      "terms": [
+        {
+          "term": "Run",
+          "definition": "One solve request: preparation, solve, completion and optimality kept as separate axes."
+        },
+        {
+          "term": "Candidate",
+          "definition": "One proposed plan, with check, freshness and disposition axes."
+        },
+        {
+          "term": "ModelVersion",
+          "definition": "An immutable, content-hashed model, checker and validator."
+        },
+        {
+          "term": "Binding",
+          "definition": "Temporal: which pinned definitions answer a model key and purpose."
+        },
+        {
+          "term": "CheckResult",
+          "definition": "The checker's verdict and the independent validator's, recorded separately."
+        },
+        {
+          "term": "Four eyes",
+          "definition": "The BPMN human-task pair (manager and head vet) a candidate needs before it is applied."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Finance",
+      "edges": [],
+      "id": "finance",
+      "mission": "The clinic's money: charges recognized when a visit completes, in the same transaction, and the as-of reads the revenue view is built on.",
+      "name": "Finance",
+      "packages": [],
+      "plane": "clinic",
+      "terms": [
+        {
+          "term": "Charge",
+          "definition": "Money recognized by `Appointment.complete`, from its recognized-at instant onward."
+        },
+        {
+          "term": "Recognition",
+          "definition": "The after-action hook on completing an appointment that records the charge."
+        },
+        {
+          "term": "Revenue at T",
+          "definition": "An as-of read: what the clinic had recognized by instant T."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Decisions",
+      "edges": [],
+      "id": "decisions",
+      "mission": "The clinic's business rules, held as DMN and evaluated rather than compiled in. A decision decides; it never acts, validates or authorizes.",
+      "name": "Decisions",
+      "packages": [
+        "ash_decisions"
+      ],
+      "plane": "rules-and-processes",
+      "terms": [
+        {
+          "term": "DecisionTable",
+          "definition": "A DMN document, versioned: draft, published, retired."
+        },
+        {
+          "term": "Evaluation",
+          "definition": "Append-only evidence of what an invoked decision saw and decided."
+        },
+        {
+          "term": "appointment.triage",
+          "definition": "The decision that says how urgently an animal needs to be seen."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Visits",
+      "edges": [],
+      "id": "visits",
+      "mission": "The appointment lifecycle as a BPMN process, from the phone call to discharge. The graph orchestrates; it never decides, validates or authorizes: every service task is an ordinary scheduling code-interface call.",
+      "name": "Visits",
+      "packages": [
+        "ash_bpmn"
+      ],
+      "plane": "rules-and-processes",
+      "terms": [
+        {
+          "term": "Process",
+          "definition": "A deployed BPMN definition (`appointment_visit`)."
+        },
+        {
+          "term": "Instance",
+          "definition": "One run of the process for one appointment."
+        },
+        {
+          "term": "Token",
+          "definition": "Where an instance is in the graph."
+        },
+        {
+          "term": "HumanTask",
+          "definition": "A step waiting on a person, offered to candidates from the real clinician table."
+        },
+        {
+          "term": "Invoker",
+          "definition": "The host callback that runs a service task as a scheduling call."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Events",
+      "edges": [],
+      "id": "events",
+      "mission": "Audit visibility: read-only access to the `ash_events` event log, which every wrapped action appends to in the same transaction as its write.",
+      "name": "Events",
+      "packages": [
+        "ash_events"
+      ],
+      "plane": "evidence",
+      "terms": [
+        {
+          "term": "Event",
+          "definition": "One audit row, written by ash_events beside the action's own write."
+        },
+        {
+          "term": "Wrapped action",
+          "definition": "An action on a resource carrying `AshEvents.Events`, so it is logged."
+        },
+        {
+          "term": "Event log",
+          "definition": "The append-only table behind the /events surface."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Spikes",
+      "edges": [],
+      "id": "spikes",
+      "mission": "Throwaway experiments. Nothing in this domain is part of the clinic; the System One spike has no data layer and is not called by the application.",
+      "name": "Spikes",
+      "packages": [],
+      "plane": "spikes",
+      "terms": [
+        {
+          "term": "SystemOneSpike",
+          "definition": "Spike 0: typed questions to local decision models about synthetic clinical text, with the answers measured."
+        },
+        {
+          "term": "Synthetic text",
+          "definition": "Made-up clinical notes; no real patient data."
+        },
+        {
+          "term": "Spike",
+          "definition": "An experiment kept for its write-up, not for use."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.Judgments",
+      "edges": [],
+      "id": "judgments",
+      "mission": "The clinic's judgment pipeline: recorded observations and the temporal facts they admit. Replaying the event log rebuilds the ledger without consulting any model.",
+      "name": "Judgments",
+      "packages": [
+        "ash_judgments"
+      ],
+      "plane": "evidence",
+      "terms": [
+        {
+          "term": "Observation",
+          "definition": "One append-only judgment, with the digest of the input the decision saw."
+        },
+        {
+          "term": "Fact",
+          "definition": "A temporal fact admitted from an observation, citing it."
+        },
+        {
+          "term": "Triage",
+          "definition": "The admission path: record the observation, then admit the patient-acuity fact, inside the `record_triage` action."
+        },
+        {
+          "term": "State digest",
+          "definition": "The hash of the input a judgment saw."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "ClinicDemo.BusinessEvents",
+      "edges": [],
+      "id": "business-events",
+      "mission": "The clinic's value ledger: the discrete business events the visit lifecycle produces, the mappings that shape them, and the artifacts those mappings are published as.",
+      "name": "Business events",
+      "packages": [
+        "ash_discrete_business_events"
+      ],
+      "plane": "evidence",
+      "terms": [
+        {
+          "term": "Ledger",
+          "definition": "The append-only, chained, delivery-idempotent business-event log."
+        },
+        {
+          "term": "SimulationEvent",
+          "definition": "The ledger's simulation twin, which keeps simulated events apart from real ones."
+        },
+        {
+          "term": "MappingVersion",
+          "definition": "A versioned, content-hashed mapping artifact; every ledger row's provenance points into one."
+        },
+        {
+          "term": "ValueProjection",
+          "definition": "The real value fold the ledger feeds."
+        },
+        {
+          "term": "Mapping rule",
+          "definition": "One of the six declared events: booked, triaged, completed, cancelled, no-show, written off."
+        }
+      ]
+    },
+    {
+      "adrs": [],
+      "domain": "AshCompliance.Domain",
+      "edges": [],
+      "id": "compliance",
+      "mission": "The `ash_compliance` control plane, hosted for the clinic's one fixed organization: rule-set revisions drafted, validated, approved and activated, then compiled into the policy bundle appointment status is evaluated against.",
+      "name": "Compliance",
+      "packages": [
+        "ash_compliance"
+      ],
+      "plane": "evidence",
+      "terms": [
+        {
+          "term": "RuleSetRevision",
+          "definition": "A draft of the compliance rules that moves through validate, approve and activate."
+        },
+        {
+          "term": "PolicyBundle",
+          "definition": "The compiled, active rules an evaluation uses."
+        },
+        {
+          "term": "Status",
+          "definition": "An appointment's compliance status, evaluated in memory against the active bundle."
+        }
+      ]
+    }
+  ],
+  "first_party_orgs": [],
+  "planes": [
+    {
+      "id": "clinic",
+      "name": "Clinic",
+      "purpose": "The clinic's own records: who is seen, by whom, when, and what it was charged."
+    },
+    {
+      "id": "rules-and-processes",
+      "name": "Rules and processes",
+      "purpose": "How the clinic decides and orchestrates: DMN decisions, the BPMN visit process, and the staffing planner's proposals."
+    },
+    {
+      "id": "evidence",
+      "name": "Evidence",
+      "purpose": "What happened and why it was allowed: the audit log, recorded judgments, business events and compliance status."
+    },
+    {
+      "id": "spikes",
+      "name": "Spikes",
+      "purpose": "Throwaway experiments, not part of the clinic."
+    }
+  ],
+  "substrates": [
+    {
+      "package": "ash_bpmn",
+      "repo": "https://github.com/lukegalea/ash_bpmn",
+      "kind": "first-party",
+      "context": "visits",
+      "role": "BPMN engine for the visit process."
+    },
+    {
+      "package": "ash_decisions",
+      "repo": "https://github.com/lukegalea/ash_decisions",
+      "kind": "first-party",
+      "context": "decisions",
+      "role": "DMN decisions and their evaluations."
+    },
+    {
+      "package": "ash_planning",
+      "repo": "https://github.com/lukegalea/ash_planning",
+      "kind": "first-party",
+      "context": "planning",
+      "role": "The proposal kernel the staffing planner is built on."
+    },
+    {
+      "package": "ash_strangler",
+      "repo": "https://github.com/lukegalea/ash_strangler",
+      "kind": "first-party",
+      "context": "fhir",
+      "role": "Façades for the FHIR vocabulary."
+    },
+    {
+      "package": "ash_events",
+      "repo": "https://github.com/lukegalea/ash_events",
+      "kind": "first-party",
+      "context": "events",
+      "role": "The audit event log."
+    },
+    {
+      "package": "ash_judgments",
+      "repo": "https://github.com/lukegalea/ash_judgments",
+      "kind": "first-party",
+      "context": "judgments",
+      "role": "Judgment ledger and temporal facts."
+    },
+    {
+      "package": "ash_discrete_business_events",
+      "repo": "https://github.com/lukegalea/ash_discrete_business_events",
+      "kind": "first-party",
+      "context": "business-events",
+      "role": "The business-event ledger."
+    },
+    {
+      "package": "ash_compliance",
+      "repo": "https://github.com/lukegalea/ash_compliance",
+      "kind": "first-party",
+      "context": "compliance",
+      "role": "The compliance control plane."
+    }
+  ],
+  "vendor_tokens": []
+}

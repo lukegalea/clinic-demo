@@ -16,6 +16,11 @@ Before calling an Ash action, writing a changeset, or grepping a resource:
 - `mix ash_agent.context lib/clinic_demo/scheduling/appointment.ex:174` — what
   is declared at a file position, and what refers to it.
 
+To find what governs a change before you read code, start at
+`docs/DOMAIN-MAP.md`: find the context, read its mission and terms, then
+`describe`/`validate` the resources it lists. The map is generated
+(`mix ash_agent.domain_map`); edit `docs/domain-map.json`, never the regions.
+
 stdout is JSON; parse it rather than reading it. Add `--pretty` when a human
 is looking. The first invocation pays a Mix boot, so batch your questions.
 
