@@ -30,6 +30,7 @@ import topbar from "../vendor/topbar"
 // merged catalog (native <select> choice pickers, typeahead comboboxes for
 // searchable selects) and the semantic admin_v1 catalog (entityPage /
 // dataGrid / recordPanel) that experience v2 selects server-side.
+import "./zod_jitless.js"
 import "@a2ui/lit"
 import {A2uiLitElement, A2uiController} from "@a2ui/lit"
 import {MessageProcessor, Catalog} from "@a2ui/web_core"
@@ -37,7 +38,6 @@ import {basicCatalog, ChoicePickerApi, ColumnApi, Context} from "@a2ui/web_core/
 import {ContextProvider} from "@lit/context"
 import {renderMarkdown} from "@a2ui/markdown-it"
 import {html, css, nothing} from "lit"
-import {z} from "zod"
 import {createAshA2uiCatalog} from "../../deps/ash_a2ui/priv/js/ash_a2ui_catalog.js"
 import {createAshAdminCatalog} from "../../deps/ash_a2ui/priv/js/ash_admin_catalog.js"
 import {AshA2ui, configureAshA2ui} from "../../deps/ash_a2ui/priv/js/ash_a2ui_hook.js"
@@ -68,7 +68,6 @@ const adminCatalog = createAshAdminCatalog({
   basicCatalog: a2uiCatalog,
   A2uiLitElement,
   A2uiController,
-  z,
   lit: {html, css, nothing},
   // Live diagrams (the /roster gantt): mermaid is bundled as its own IIFE
   // entry (js/ash_a2ui_mermaid.js, served next to app.js — a classic bundle
