@@ -102,7 +102,7 @@ defmodule ClinicDemoWeb.A2ui.BoardLiveTest do
       |> init_test_session(%{AshA2ui.Actor.session_key() => nurse.id})
       |> live(~p"/")
 
-    render_async(view)
+    render_async(view, 2_000)
 
     # Drop what the connected mount pushed, so what is left after the click
     # is what the action pushed.
@@ -130,6 +130,9 @@ defmodule ClinicDemoWeb.A2ui.BoardLiveTest do
         }
       }
     })
+
+    # The write runs in a task (ash_a2ui ADR 0058); wait for it to land.
+    render_async(view, 2_000)
 
     assert ClinicDemo.Scheduling.get_appointment!(appointment.id).status == :checked_in
 
@@ -207,11 +210,11 @@ defmodule ClinicDemoWeb.A2ui.BoardLiveTest do
 
   test "a patched instant rebuilds the surface: delete first, then create", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
-    render_async(view)
+    render_async(view, 2_000)
 
     as_of = DateTime.utc_now() |> DateTime.add(-3600, :second) |> DateTime.truncate(:second)
     render_patch(view, ~p"/?as_of=#{DateTime.to_iso8601(as_of)}")
-    render_async(view)
+    render_async(view, 2_000)
 
     # The client already holds clinic_board; a bare createSurface for it is
     # rejected and the old cards stay on screen.
