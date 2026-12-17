@@ -464,7 +464,10 @@ async function fillPromptInput(page, value) {
 }
 
 async function openRecordWeightPrompt(page) {
-  const button = page.getByRole("button", { name: "Record weight" }).first();
+  // ash_a2ui collapses a row's actions behind its "More actions" menu; the
+  // action is a menuitem in the opened menu, not a button in the row.
+  await page.getByRole("button", { name: "More actions" }).first().click();
+  const button = page.getByRole("menuitem", { name: "Record weight" }).first();
   await button.waitFor({ state: "visible", timeout: 10_000 });
   await button.click();
   await waitFor("the Record weight prompt", async () => {
