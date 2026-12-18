@@ -77,6 +77,17 @@
   flex-shrink: 0;
 }
 
+/* ---- Interim: a row with no actions says nothing -------------------------
+ * ash_a2ui writes "No actions available for this record." in the actions cell
+ * of every row whose row actions are all hidden, on one unwrapped line, with
+ * no setting to turn it off. On the schedule, where most rows are finished
+ * visits, that column squeezes all the others. Only the sentence is hidden;
+ * rows that have actions keep their buttons. Belongs upstream in ash_a2ui's
+ * table; delete once it is there. */
+ash-admin-data-grid .row-actions .row-actions-reason {
+  display: none;
+}
+
 /* ---- BoardLive's time-travel status chip --------------------------------
  * The mode chip (green "Live now" / black "Viewing as of … · read-only")
  * is re-inserted on every mode change; a quick settle-in makes the flip —
