@@ -68,6 +68,15 @@
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
+/* ---- Interim: a row badge never shrinks ---------------------------------
+ * ash_a2ui gives `.a2ui-badge` `overflow: hidden`, so as a flex item its
+ * minimum width is zero. A card header with several actions then squeezes the
+ * badge ("ompliar") instead of wrapping, because the Row never measures as too
+ * wide. Belongs upstream in ash_a2ui's badge styles; delete once it is there. */
+.a2ui-badge {
+  flex-shrink: 0;
+}
+
 /* ---- BoardLive's time-travel status chip --------------------------------
  * The mode chip (green "Live now" / black "Viewing as of … · read-only")
  * is re-inserted on every mode change; a quick settle-in makes the flip —
