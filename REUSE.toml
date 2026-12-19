@@ -22,7 +22,7 @@ SPDX-FileCopyrightText = "2026 Luke Galea"
 SPDX-License-Identifier = "CC0-1.0"
 
 # The pinned A2UI renderer tarballs are Google's, built from upstream
-# a2ui-project/a2ui commit 8bf644a (their NOTICE says so).
+# a2ui-project/a2ui commit 6f588cb with a zod 4 port (lukegalea/a2ui branch zod4 @ 6823f1c; their NOTICE says so).
 [[annotations]]
 path = "assets/vendor/a2ui/**"
 precedence = "override"
