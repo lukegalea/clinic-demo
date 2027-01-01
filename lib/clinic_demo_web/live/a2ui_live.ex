@@ -144,8 +144,7 @@ defmodule ClinicDemoWeb.A2ui.BoardLive do
             class="tt-status-chip ml-auto inline-flex items-center gap-1.5 rounded-base border-2 border-border bg-black px-2.5 py-1 text-xs font-base text-white"
           >
             <.icon name="hero-clock" class="size-3.5 shrink-0" /> Viewing as of
-            <span class="font-heading tabular-nums">{as_of_label(@as_of)}</span>
-            · read-only
+            <span class="font-heading tabular-nums">{as_of_label(@as_of)}</span> · read-only
           </span>
         </div>
         <%= if is_nil(assigns[:a2ui_actor]) do %>
