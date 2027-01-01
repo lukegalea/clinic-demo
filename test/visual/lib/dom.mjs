@@ -139,6 +139,16 @@ export const DOM_INIT_SCRIPT = /* js */ `
   // a capture — all structural checks run on the real content.
   window.__sanitizeVolatileText = () => {
     let touched = 0;
+    // The digit scrub keeps a date-time's LENGTH, and its length follows the
+    // calendar: "Jul 3, 2027, 8:00 AM" is narrower than "Dec 18, 2027,
+    // 10:00 AM". In a table cell that moves where the line wraps, so the page
+    // changes height with the day the suite runs on. Each one becomes the same
+    // stand-in, which can break in one place only: a date column is then two
+    // lines on any day.
+    // (Backslashes are doubled: this script is a template literal.)
+    const DATE_TIME =
+      /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{1,2}, \\d{4}, \\d{1,2}:\\d{2}\\s[AP]M/g;
+    const DATE_TIME_STAND_IN = "Jan\u00a088,\u00a08888, 88:88\u00a0AM";
     // Weekday and month names change with the calendar, not with the code:
     // the day view's heading reads "Thursday, 24 September" one day and
     // "Friday, 25 September" the next. Swap them for fixed tokens FIRST
@@ -154,7 +164,7 @@ export const DOM_INIT_SCRIPT = /* js */ `
         if (node.nodeName === "STYLE" || node.nodeName === "SCRIPT") continue;
         for (const child of node.childNodes) {
           if (child.nodeType === 3) {
-            const text = child.textContent;
+            const text = child.textContent.replace(DATE_TIME, DATE_TIME_STAND_IN);
             if (/[0-9]/.test(text) || /[0-9a-f]{8,}/i.test(text) || CAL_WORDS.test(text)) {
               CAL_WORDS.lastIndex = 0;
               child.textContent = text

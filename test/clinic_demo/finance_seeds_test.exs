@@ -150,10 +150,37 @@ defmodule ClinicDemo.FinanceSeedsTest do
     assert run2.booked == finance_visits_on(Date.add(today, 8))
   end
 
+  # Which days draw one patient twice in a slot depends on the dates in the
+  # window, so the suite was green or red by the day it ran on. The week before
+  # 2027-01-01 holds such a day (2026-12-27). History only: a fixed day in the
+  # past cannot book a live window, whose slots would be behind the wall clock.
+  test "a day whose draws collide still books every visit, once" do
+    hire_staff()
+
+    opts = Keyword.merge(@opts, today: ~D[2027-01-01], weeks_ahead: 0)
+
+    run1 = FinanceSeeds.run(opts)
+
+    assert run1.skipped == 0
+    assert run1.booked == length(Ash.read!(Appointment, authorize?: false))
+
+    on_the_day = finance_visits_on(~D[2026-12-27])
+
+    run2 = FinanceSeeds.run(opts)
+
+    assert run2.booked == 0
+    assert run2.skipped == run1.booked
+    assert finance_visits_on(~D[2026-12-27]) == on_the_day
+  end
+
   test "a re-run backfills nothing and moves no charge" do
     hire_staff()
 
-    run1 = FinanceSeeds.run(@opts)
+    # One day for both runs: a suite that crosses midnight must not slide the
+    # window between them.
+    opts = Keyword.put(@opts, :today, Date.utc_today())
+
+    run1 = FinanceSeeds.run(opts)
 
     assert run1.booked > 0
     assert run1.skipped == 0
@@ -196,7 +223,7 @@ defmodule ClinicDemo.FinanceSeedsTest do
     # The re-run: same draws (the streams key on day and index alone), so
     # every visit is already on file and terminal — nothing booked, nothing
     # walked to completion again, no new money.
-    run2 = FinanceSeeds.run(@opts)
+    run2 = FinanceSeeds.run(opts)
 
     assert run2.booked == 0
     assert run2.skipped == run1.booked
