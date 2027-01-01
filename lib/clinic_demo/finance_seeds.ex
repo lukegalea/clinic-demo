@@ -30,6 +30,11 @@ defmodule ClinicDemo.FinanceSeeds do
   the same world byte for byte — which is what makes the /revenue
   screenshots comparable and the demo repeatable.
 
+  **One visit a patient a slot.** A visit is found again by its patient and
+  slot, and two of a day's draws can land on the same pair: which days do
+  depends on the dates in the window. The later draw takes the next free
+  quarter hour, so a run books every visit it draws on any run day.
+
   **The board's day is the same every day.** The board reads the read
   instant's day and the next (`ScheduledFromReadInstant`), and of this
   module's days only one ever lands in it: tomorrow, the first day of the
@@ -401,9 +406,17 @@ defmodule ClinicDemo.FinanceSeeds do
   defp walk_day(day, stats, ctx, mode) do
     stream = day_stream(day, ctx)
 
-    Enum.reduce(1..volume(day, stream, ctx)//1, {ctx, stats}, fn index, {ctx, stats} ->
-      walk_visit(day, stream, index, ctx, stats, mode)
-    end)
+    {ctx, stats, _taken} =
+      Enum.reduce(1..volume(day, stream, ctx)//1, {ctx, stats, MapSet.new()}, fn
+        index, {ctx, stats, taken} ->
+          # Drawn right before the walk, which takes its remaining draws from
+          # where this one leaves the stream.
+          {patient, _clinician, _type, slot} = draw = draw_visit(day, stream, index, ctx, taken)
+          {ctx, stats} = walk_visit(draw, ctx, stats, mode)
+          {ctx, stats, MapSet.put(taken, {patient.id, slot})}
+      end)
+
+    {ctx, stats}
   end
 
   # Which draw a day's visits come from: the board's day draws the
@@ -444,10 +457,10 @@ defmodule ClinicDemo.FinanceSeeds do
   # The `{patient_id, slot}` keys a stream books on `day` — the same draws
   # walk_visit makes, without the writes.
   defp planned_keys(stream, day, ctx) do
-    for index <- 1..volume(day, stream, ctx)//1, into: MapSet.new() do
-      {patient, _clinician, _type, slot} = draw_visit(day, stream, index, ctx)
-      {patient.id, slot}
-    end
+    Enum.reduce(1..volume(day, stream, ctx)//1, MapSet.new(), fn index, taken ->
+      {patient, _clinician, _type, slot} = draw_visit(day, stream, index, ctx, taken)
+      MapSet.put(taken, {patient.id, slot})
+    end)
   end
 
   # The visit's own stream: seeded from the day's stream and the visit's
@@ -457,21 +470,35 @@ defmodule ClinicDemo.FinanceSeeds do
   # it must be the drawing that is stable, not the stream position. The
   # stream is left positioned for the visit's remaining draws (booking,
   # outcome, notes).
-  defp draw_visit(day, stream, index, ctx) do
+  defp draw_visit(day, stream, index, ctx, taken) do
     :rand.seed(:exsss, visit_seed(stream, index))
 
     patient = Enum.fetch!(ctx.patients, ranged(1, length(ctx.patients)) - 1)
     clinician = pick_clinician(ctx.clinicians)
     {_entry, type} = weighted_pick(ctx.types, fn {entry, _type} -> entry.weight end)
 
-    slot = DateTime.new!(day, slot_time(), "Etc/UTC")
+    slot = free_slot(DateTime.new!(day, slot_time(), "Etc/UTC"), patient.id, taken)
 
     {patient, clinician, type, slot}
   end
 
-  defp walk_visit(day, stream, index, ctx, stats, mode) do
-    {patient, clinician, type, slot} = draw_visit(day, stream, index, ctx)
+  # The drawn slot, or the next quarter hour this patient is free in, going
+  # round from the last slot of the day to the first. No draw is taken, so no
+  # other visit moves, and a day holds far fewer visits than it has slots.
+  defp free_slot(slot, patient_id, taken) do
+    if MapSet.member?(taken, {patient_id, slot}) do
+      free_slot(next_slot(slot), patient_id, taken)
+    else
+      slot
+    end
+  end
 
+  defp next_slot(%DateTime{hour: 17, minute: 30} = slot),
+    do: DateTime.add(slot, -38 * 15 * 60, :second)
+
+  defp next_slot(slot), do: DateTime.add(slot, 15 * 60, :second)
+
+  defp walk_visit({patient, clinician, type, slot}, ctx, stats, mode) do
     case Map.get(ctx.existing, {patient.id, slot}) do
       nil ->
         appointment = book(patient, clinician, type, slot, mode)
