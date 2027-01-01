@@ -80,8 +80,7 @@ defmodule ClinicDemoWeb.FlightLive do
         <div class="rounded-base border-2 border-border bg-secondary-background px-4 py-3 text-sm">
           No published process yet — the flight view draws the latest published
           appointment_visit definition, and the clinic has none. Run
-          <code class="font-mono">mix seed</code>
-          to publish one.
+          <code class="font-mono">mix seed</code> to publish one.
         </div>
       <% else %>
         <section aria-label="Live process diagram">
