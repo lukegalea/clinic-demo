@@ -76,7 +76,10 @@ Per surface (15 pages: `/`, `/intake`, `/schedule`, `/worklist`, `/visits`,
   that breaks its contract is still a failure.
 - Full-page screenshot against `__screenshots__/<page>.png`. Before capture,
   seeded volatility (times, dates, ids, counts) is digit-scrubbed to "8"s and
-  presence chips are hidden, so baselines move only when structure moves.
+  presence chips are hidden, so baselines move only when structure moves. A
+  rendered date-time ("Jul 3, 2027, 8:00 AM") first becomes one stand-in: its
+  length follows the calendar, and in a table cell that would move the line
+  wrap, and so the page height, with the day the suite runs on.
 
 Behavioral pins (from the view/edit/save interaction audit):
 
